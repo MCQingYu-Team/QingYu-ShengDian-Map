@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>清屿 · 生电地图</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  html,body{height:100%;margin:0;background:#0b0f16;color:#e8f0ff;font-family:system-ui,"Noto Sans SC",sans-serif}
+  #map{height:100%}
+  .panel{position:absolute;top:14px;left:14px;z-index:1000;background:rgba(12,18,28,.9);
+         border:1px solid #22314a;border-radius:14px;padding:14px 16px;backdrop-filter:blur(8px);max-width:260px}
+  .panel h1{margin:0 0 4px;font-size:16px}
+  .panel p{margin:0 0 10px;color:#8ea3c0;font-size:12px;line-height:1.6}
+  .row{display:flex;gap:8px}
+  input,select{flex:1;background:#0d1520;border:1px solid #22314a;color:#e8f0ff;border-radius:8px;padding:7px 9px;font-size:13px}
+  a{color:#38e8ff}
+  .hint{position:absolute;bottom:10px;right:12px;z-index:1000;color:#8ea3c0;font-size:11px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="panel">
+  <h1>清屿 · 生电地图</h1>
+  <p>瓦片来自服务器渲染后自动提交的仓库。<br>首次加载可能较慢。</p>
+  <div class="row">
+    <input id="world" value="world" placeholder="世界名">
+    <button onclick="loadWorld()" style="background:#12241c;border:1px solid #56e37a;color:#56e37a;border-radius:8px;padding:7px 12px;cursor:pointer">切换</button>
+  </div>
+</div>
+<div class="hint">Leaflet · squaremap tiles</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const map = L.map('map', {zoomControl:true, attributionControl:true}).setView([0,0], 2);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, opacity: 0.25
+  }).addTo(map);
+
+  let layer = null;
+  function loadWorld(){
+    const world = (document.getElementById('world').value || 'world').trim();
+    if (layer) map.removeLayer(layer);
+    layer = L.tileLayer(`tiles/${encodeURIComponent(world)}/{z}/{x}_{y}.png`, {
+      minZoom: 0, maxZoom: 5, maxNativeZoom: 4, tileSize: 512,
+      noWrap: true, errorTileUrl: 'data:image/gif;base64,R0lGODlhAQABAAAAACw='
+    }).addTo(map);
+    layer.once('load', () => {
+      // 取第一个可用瓦片的位置作为中心（粗略）
+      map.setView([0,0], 1);
+    });
+    history.replaceState(null, '', '?world=' + encodeURIComponent(world));
+  }
+
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('world')) document.getElementById('world').value = qs.get('world');
+  loadWorld();
+</script>
+</body>
+</html>
